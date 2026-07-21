@@ -6,6 +6,7 @@ import pinoHttp from 'pino-http';
 import { env } from './config/env';
 import { logger } from './utils/logger';
 import { apiRateLimiter } from './middleware/rateLimiter';
+import { attachRequestId, genReqId } from './middleware/requestId';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { authRouter } from './modules/auth/auth.routes';
 import { walletRouter } from './modules/wallet/wallet.routes';
@@ -29,7 +30,8 @@ export function createApp() {
     }),
   );
   app.use(express.json({ limit: '100kb' }));
-  app.use(pinoHttp({ logger, autoLogging: env.NODE_ENV !== 'test' }));
+  app.use(pinoHttp({ logger, autoLogging: env.NODE_ENV !== 'test', genReqId }));
+  app.use(attachRequestId);
   app.use(apiRateLimiter);
 
   app.get('/health', (_req, res) => {
