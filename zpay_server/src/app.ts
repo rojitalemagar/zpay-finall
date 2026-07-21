@@ -5,6 +5,7 @@ import compression from 'compression';
 import pinoHttp from 'pino-http';
 import { env } from './config/env';
 import { logger } from './utils/logger';
+import packageJson from '../package.json';
 import { apiRateLimiter } from './middleware/rateLimiter';
 import { attachRequestId, genReqId } from './middleware/requestId';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
@@ -39,6 +40,9 @@ export function createApp() {
   });
 
   const v1 = express.Router();
+  v1.get('/version', (_req, res) => {
+    res.status(200).json({ name: packageJson.name, version: packageJson.version });
+  });
   v1.use('/auth', authRouter);
   v1.use('/wallet', walletRouter);
   v1.use('/transfers', transferRouter);
