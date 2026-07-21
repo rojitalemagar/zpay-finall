@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import compression from 'compression';
 import pinoHttp from 'pino-http';
 import { env } from './config/env';
 import { logger } from './utils/logger';
@@ -20,6 +21,7 @@ export function createApp() {
   app.set('trust proxy', 1);
 
   app.use(helmet());
+  app.use(compression());
   app.use(
     cors({
       origin: env.corsOrigins.length > 0 ? env.corsOrigins : true,
