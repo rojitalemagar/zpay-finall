@@ -16,3 +16,8 @@ export const transactionsQuerySchema = z.object({
   search: z.string().trim().max(80).optional(),
 });
 export type TransactionsQuery = z.infer<typeof transactionsQuerySchema>;
+
+export const transactionIdParamsSchema = z.object({
+  id: z.string().min(1),
+});
+export type TransactionIdParams = z.infer<typeof transactionIdParamsSchema>;

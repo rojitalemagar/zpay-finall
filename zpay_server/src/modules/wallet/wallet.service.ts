@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma';
+import { ApiError } from '../../utils/ApiError';
 import { verifyUserPin } from '../auth/auth.service';
 import { creditWallet, getWalletOrThrow } from './ledger';
 import { toTransactionDto, type TransactionDto } from './wallet.dto';
@@ -64,6 +65,17 @@ export async function listTransactions(userId: string, query: TransactionsQuery)
     items: items.map(toTransactionDto),
     nextCursor: hasMore ? items[items.length - 1]!.id : null,
   };
+}
+
+export async function getTransactionById(userId: string, id: string): Promise<TransactionDto> {
+  const wallet = await getWalletOrThrow(userId);
+
+  const transaction = await prisma.transaction.findFirst({ where: { id, walletId: wallet.id } });
+  if (!transaction) {
+    throw ApiError.notFound('Transaction not found');
+  }
+
+  return toTransactionDto(transaction);
 }
 
 export async function topup(userId: string, input: TopupInput): Promise<TransactionDto> {
