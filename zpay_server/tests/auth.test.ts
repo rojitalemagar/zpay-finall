@@ -101,4 +101,5 @@ describe('auth flow', () => {
       .send({ code: sendOtp.body.devCode });
     expect(rightCode.status).toBe(200);
   });
+
 });
