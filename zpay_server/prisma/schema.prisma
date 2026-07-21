@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  fullName      String
+  phone         String    @unique
+  email         String    @unique
+  passwordHash  String
+  pinHash       String?
+  phoneVerifiedAt DateTime?
+  lastLoginAt   DateTime?
+  lastLoginIp   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  wallet         Wallet?
+  refreshTokens  RefreshToken[]
+  otps           Otp[]
+
+  @@index([phone])
+  @@index([email])
+}
+
+model Wallet {
+  id           String        @id @default(cuid())
+  userId       String        @unique
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balanceNpr   Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
+}
+
+// SQLite has no native enum support, so TransactionType/TransactionStatus/OtpPurpose are
+// plain strings constrained by the TS union types in src/modules/**/*.ts and validated at
+// the API boundary with zod -- Prisma would otherwise reject enums on this connector.
+model Transaction {
+  id          String   @id @default(cuid())
+  walletId    String
+  wallet      Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  type        String
+  amountNpr   Int
+  counterpart String
+  reference   String   @unique
+  status      String   @default("COMPLETED")
+  note        String?
+  createdAt   DateTime @default(now())
+
+  @@index([walletId, createdAt])
+  @@index([walletId, type])
+}
+
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Otp {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose    String
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, purpose])
+}
+
+model Biller {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  category  String
+  icon      String
+  createdAt DateTime @default(now())
+}
