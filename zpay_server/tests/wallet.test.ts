@@ -66,4 +66,45 @@ describe('wallet', () => {
     expect(page2.body.items).toHaveLength(1);
     expect(page2.body.nextCursor).toBeNull();
   });
+
+  it('fetches a single transaction by id', async () => {
+    const { accessToken } = await registerVerifiedUserWithPin();
+    const topup = await request(app)
+      .post('/api/v1/wallet/topup')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ amountNpr: 500, source: 'Bank Account', pin: '1234' });
+
+    const res = await request(app)
+      .get(`/api/v1/wallet/transactions/${topup.body.transaction.id}`)
+      .set('Authorization', `Bearer ${accessToken}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.transaction.id).toBe(topup.body.transaction.id);
+    expect(res.body.transaction.amountNpr).toBe(500);
+  });
+
+  it('returns 404 for a transaction that does not exist', async () => {
+    const { accessToken } = await registerVerifiedUserWithPin();
+
+    const res = await request(app)
+      .get('/api/v1/wallet/transactions/not-a-real-id')
+      .set('Authorization', `Bearer ${accessToken}`);
+
+    expect(res.status).toBe(404);
+  });
+
+  it("returns 404 for another user's transaction", async () => {
+    const { accessToken: ownerToken } = await registerVerifiedUserWithPin();
+    const topup = await request(app)
+      .post('/api/v1/wallet/topup')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ amountNpr: 500, source: 'Bank Account', pin: '1234' });
+
+    const { accessToken: otherToken } = await registerVerifiedUserWithPin();
+    const res = await request(app)
+      .get(`/api/v1/wallet/transactions/${topup.body.transaction.id}`)
+      .set('Authorization', `Bearer ${otherToken}`);
+
+    expect(res.status).toBe(404);
+  });
 });
