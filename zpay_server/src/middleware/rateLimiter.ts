@@ -16,3 +16,12 @@ export const apiRateLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: { code: 'TOO_MANY_REQUESTS', message: 'Too many requests, please slow down' } },
 });
+
+/** Tighter limit for endpoints that move money (transfers, bill payments, top-ups). */
+export const sensitiveActionRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { code: 'TOO_MANY_REQUESTS', message: 'Too many requests, please try again later' } },
+});
